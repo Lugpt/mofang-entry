@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>魔方小镇 · 系统入口</title>
+<style>
+  :root{--bg:#0a1120;--card:#111c30;--line:#1e3050;--txt:#e8f0ff;--dim:#8fa6c8;--cyan:#28d6d0;--amber:#ffb63d;--red:#ff5c68}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1000px 600px at 20% -10%,#123 0,var(--bg) 60%);
+       color:var(--txt);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+       display:flex;align-items:center;justify-content:center;padding:24px}
+  .wrap{width:100%;max-width:520px}
+  h1{font-size:20px;margin:0 0 4px;letter-spacing:.5px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+  .state{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
+         border-radius:12px;padding:14px 16px;margin-bottom:16px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--dim);flex:none}
+  .dot.up{background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+  .dot.backup{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+  .dot.down{background:var(--red);box-shadow:0 0 12px var(--red)}
+  .state b{font-weight:600}
+  .state small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+  a.sys{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:var(--txt);
+        background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;
+        transition:.15s}
+  a.sys:hover{border-color:var(--cyan);transform:translateY(-1px)}
+  a.sys span.t{font-weight:600}
+  a.sys span.h{color:var(--dim);font-size:12px;max-width:56%;text-align:right;word-break:break-all}
+  .note{color:var(--dim);font-size:12px;margin-top:16px;line-height:1.7}
+  .warn{background:#2a1e10;border:1px solid #6b4a1c;color:var(--amber);border-radius:10px;padding:10px 12px;
+        font-size:13px;margin-bottom:14px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>魔方小镇 · 系统入口</h1>
+  <div class="sub">这一个地址永远不变 · 主备自动识别</div>
+
+  <div class="warn" id="warn"></div>
+
+  <div class="state">
+    <div class="dot" id="dot"></div>
+    <div>
+      <b id="linkName">正在检测…</b>
+      <small id="linkMeta">读取链路状态</small>
+    </div>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="note">
+    主链路（云服务器）正常时走线上域名；一旦云服务器不可用，本页自动切到备用通道（公司机器）。
+    <span id="stamp"></span>
+  </div>
+</div>
+
+<script>
+const SYSTEMS = [
+  {key:"dhb",    name:"订货宝",      hint:"门店订货"},
+  {key:"lib",    name:"图书借阅",    hint:"借还书"},
+  {key:"office", name:"魔方办公",    hint:"总部办公"},
+  {key:"pos",    name:"MF 收银",     hint:"收银后台"}
+];
+
+const PRIMARY = {
+  dhb:    "https://dhb.morefunbooks.cn/",
+  lib:    "https://lib.morefunbooks.cn/",
+  office: "https://agent.morefunbooks.cn/",
+  pos:    "https://mf.morefunbooks.cn/"
+};
+const BACKUP_FALLBACK = {};   // 备用地址只从 status.json 读，不写死
+
+async function load(){
+  let st = null;
+  try{
+    const r = await fetch("status.json?_=" + Date.now(), {cache:"no-store"});
+    st = await r.json();
+  }catch(e){}
+
+  const dot = document.getElementById("dot");
+  const warn = document.getElementById("warn");
+  let active = "primary", label = "主链路正常", meta = "云服务器可用", cls = "up", urls = PRIMARY;
+
+  if (st && st.primary === "down"){
+    if (st.active === "backup" && st.backup && Object.keys(st.backup).length){
+      active = "backup"; label = "已切换到备用通道"; cls = "backup";
+      meta = "云服务器不可用 · " + (st.ts || "");
+      urls = st.backup;
+      warn.style.display = "block";
+      warn.textContent = "当前走备用通道（公司机器），数据截至 " + (st.data_note || "上一次同步") +
+                         "，期间云端的新数据不在这边，请看完再回主链路核对。";
+    }else{
+      label = "两条链路都不可用"; cls = "down"; meta = "请立即联系技术";
+      warn.style.display = "block"; warn.style.color = "#ff5c68";
+      warn.textContent = "主链路断开、备用通道没起来，正在自动重试。";
+    }
+  }
+
+  dot.className = "dot " + cls;
+  document.getElementById("linkName").textContent = label;
+  document.getElementById("linkMeta").textContent = meta + (st && st.ts ? " · 检测于 " + st.ts : "");
+  document.getElementById("stamp").textContent = st ? "状态更新：" + st.ts : "状态文件读不到，按主链路显示";
+
+  document.getElementById("list").innerHTML = SYSTEMS.map(s=>{
+    const u = urls[s.key];
+    if(!u) return "";
+    return `<a class="sys" href="${u}"><span class="t">${s.name}<br><small style="color:#8fa6c8;font-weight:400">${s.hint}</small></span><span class="h">${u.replace(/^https?:\/\//,"").replace(/\/$/,"")}</span></a>`;
+  }).join("");
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
