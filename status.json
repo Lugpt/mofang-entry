@@ -1,12 +1,7 @@
 {
- "ts": "2026-12-10 11:58",
- "primary": "down",
- "active": "backup",
- "backup": {
-  "pos": "https://5e808cfedb119344-123-191-4-27.serveousercontent.com",
-  "dhb": "https://356cdf64dd587f82-123-191-4-27.serveousercontent.com",
-  "office": "https://1f2927b04e556bbf-123-191-4-27.serveousercontent.com",
-  "lib": "https://vjcjq-123-191-4-27.free.pinggy.net"
- },
+ "ts": "2026-12-10 12:10",
+ "primary": "up",
+ "active": "primary",
+ "backup": {},
  "data_note": "12-08 晚（应急链路）"
 }
