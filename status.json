@@ -1,7 +1,12 @@
 {
- "ts": "2026-12-09 14:20",
- "primary": "up",
- "active": "primary",
- "backup": {},
+ "ts": "2026-12-10 11:24",
+ "primary": "down",
+ "active": "backup",
+ "backup": {
+  "office": "https://wtcrx-123-191-4-27.run.pinggy-free.link",
+  "pos": "https://nlahm-123-191-4-27.free.pinggy.net",
+  "lib": "https://rdmxa-123-191-4-27.free.pinggy.net",
+  "dhb": "https://yoyih-123-191-4-27.free.pinggy.net"
+ },
  "data_note": "12-08 晚（应急链路）"
 }
